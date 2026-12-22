@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekte verwalten – Frank G × Cameron</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05080F">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <a class="mark" href="../" target="_blank" rel="noopener" aria-label="Webseite öffnen"><img src="../assets/logo.webp" alt="" width="1200" height="504"></a>
+  <p id="state" role="status"></p>
+  <button type="button" id="link" class="quiet"></button>
+  <button type="button" id="tryall">Probeflug</button>
+  <button type="button" id="go" class="main" disabled>Veröffentlichen</button>
+</header>
+<main>
+  <h1>Deine sechs Projekte</h1>
+  <p class="lead">So liegen sie auf der Strecke. Tausch einzelne aus, alles andere bleibt. Online geht erst etwas, wenn du auf „Veröffentlichen“ drückst.</p>
+  <div id="news" role="status"></div>
+  <ol id="slots" aria-label="Plätze in Flugreihenfolge"></ol>
+  <section id="old" aria-labelledby="oldh">
+    <h2 id="oldh">Archiv</h2>
+    <p class="lead" id="oldp"></p>
+    <ul id="archive"></ul>
+  </section>
+</main>
+
+<dialog id="edit" aria-labelledby="edith">
+  <form method="dialog" id="form" novalidate>
+    <div class="bar"><h2 id="edith"></h2><button type="button" class="quiet" data-close>Abbrechen</button></div>
+    <div class="cols">
+      <div class="pic">
+        <label class="drop" id="drop"><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif"><b>Bild hierher ziehen oder auswählen</b><span>Foto von einem Gerät oder ein Screenshot. JPG, PNG oder WebP.</span></label>
+        <div id="work" hidden>
+          <div class="seg" role="radiogroup" aria-label="Art des Bildes"><label><input type="radio" name="kind" value="object"><span>Gegenstand</span></label><label><input type="radio" name="kind" value="screen"><span>Screenshot</span></label></div>
+          <div class="easel" id="easel"><canvas id="view" aria-label="Vorschau des Bildes"></canvas><p id="busy" hidden></p></div>
+          <p class="note" id="picnote" role="status"></p>
+          <div id="cuttools">
+            <div class="row"><button type="button" id="cut">Automatisch freistellen</button><button type="button" id="back" class="quiet" disabled>Rückgängig</button></div>
+            <label class="range" id="tolrow">Hintergrund entfernen<input type="range" id="tol" min="4" max="70" value="24"></label>
+            <div class="row"><div class="seg" role="radiogroup" aria-label="Pinsel"><label><input type="radio" name="brush" value="off" checked><span>Kein Pinsel</span></label><label><input type="radio" name="brush" value="erase"><span>Wegnehmen</span></label><label><input type="radio" name="brush" value="add"><span>Zurückholen</span></label></div></div>
+            <label class="range" id="sizerow" hidden>Pinselgröße<input type="range" id="size" min="4" max="120" value="36"></label>
+          </div>
+          <details><summary>Bild anpassen</summary>
+            <label class="check"><input type="checkbox" id="auto" checked> Automatisch an die Bühne angleichen</label>
+            <label class="range">Helligkeit<input type="range" id="light" min="-60" max="60" value="0"></label>
+            <label class="range">Kontrast<input type="range" id="contrast" min="-40" max="60" value="0"></label>
+            <label class="range">Farbe<input type="range" id="color" min="-60" max="60" value="0"></label>
+          </details>
+          <button type="button" id="other" class="quiet">Anderes Bild nehmen</button>
+        </div>
+        <div id="special" hidden><img alt=""><p class="note">Dieses Projekt hat eine eigens gebaute Bühne. Die Texte kannst du ändern, das Bild nicht.</p></div>
+        <details id="help"><summary>Foto zu dunkel, schief oder unruhig?</summary>
+          <p class="note">Gib Cameron das Foto zusammen mit diesem Text und lade hier das Ergebnis hoch. Für Screenshots ist das nichts, die KI verfälscht darin die Schrift.</p>
+          <button type="button" id="prompt">Text für Cameron kopieren</button>
+        </details>
+      </div>
+      <div class="fields">
+        <p class="note">Die Webseite ist englisch, schreib die Texte also auf Englisch.</p>
+        <label>Titel<input id="f-title" maxlength="26" autocomplete="off" required><small data-for="f-title"></small></label>
+        <label>Beschreibung, ein bis zwei Sätze<textarea id="f-line" maxlength="140" rows="3" required></textarea><small data-for="f-line"></small></label>
+        <label>Link zum Projekt (freiwillig)<input id="f-link" type="url" maxlength="400" placeholder="https://" autocomplete="off"></label>
+        <label>Text des Links<input id="f-linkText" maxlength="24" placeholder="See the project" autocomplete="off"></label>
+        <fieldset><legend>Nova</legend><div class="seg"><label><input type="radio" name="nova" value="show"><span>zeigt darauf</span></label><label><input type="radio" name="nova" value="pick"><span>tippt es an</span></label><label><input type="radio" name="nova" value=""><span>ist nicht da</span></label></div></fieldset>
+        <label id="sayrow">Nova sagt dazu<input id="f-say" maxlength="72" autocomplete="off"><small data-for="f-say"></small></label>
+        <fieldset id="fx"><legend>Effekt auf der Bühne</legend><div class="seg wrap"><label><input type="radio" name="effect" value="calm"><span>Ruhig</span></label><label><input type="radio" name="effect" value="lamps"><span>Lampen funkeln</span></label><label><input type="radio" name="effect" value="stage"><span>Scheinwerfer</span></label><label><input type="radio" name="effect" value="orbits"><span>Leuchtende Bahnen</span></label></div></fieldset>
+        <label class="colour" id="lightrow">Lichtfarbe<input type="color" id="f-light" value="#9fd0ff"><button type="button" id="autolight" class="quiet">Aus dem Bild nehmen</button></label>
+        <label>Bildbeschreibung für Blinde und Google<input id="f-alt" maxlength="140" autocomplete="off"></label>
+      </div>
+    </div>
+    <p class="wrong" id="wrong" role="alert"></p>
+    <div class="bar foot"><button type="button" id="tryone">Probeflug mit diesem Projekt</button><button type="submit" class="main" id="take">Übernehmen</button></div>
+  </form>
+</dialog>
+
+<dialog id="login" class="small" aria-labelledby="loginh">
+  <form method="dialog" id="loginform">
+    <h2 id="loginh">Mit deinem Worker verbinden</h2>
+    <p class="note">Erst mit dem Cloudflare Worker kannst du veröffentlichen und automatisch freistellen. Die Einrichtung steht in der Anleitung.</p>
+    <label>Adresse des Workers<input id="url" type="text" inputmode="url" placeholder="flug-admin.deinname.workers.dev" autocomplete="url" required></label>
+    <label>Passwort<input id="password" type="password" autocomplete="current-password" required></label>
+    <p class="wrong" id="loginwrong" role="alert"></p>
+    <div class="bar foot"><button type="button" class="quiet" data-close>Ohne Verbindung ausprobieren</button><button type="submit" class="main">Anmelden</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask" class="small" aria-labelledby="askh"><form method="dialog"><h2 id="askh"></h2><div id="askbody"></div><div class="bar foot"><button value="no" class="quiet">Abbrechen</button><button value="yes" class="main" id="askyes"></button></div></form></dialog>
+
+<dialog id="flight" aria-label="Probeflug"><div class="bar"><b>Probeflug</b><span class="note">Nur du siehst das. Dreh am Mausrad, um weiterzufliegen.</span><div class="seg" role="radiogroup" aria-label="Größe"><label><input type="radio" name="dev" value="pc" checked><span>PC</span></label><label><input type="radio" name="dev" value="phone"><span>Handy</span></label></div><button type="button" class="main" id="land">Schließen</button></div><div class="sky"></div></dialog>
+<noscript><p style="padding:2rem">Diese Seite braucht JavaScript.</p></noscript>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

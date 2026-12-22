@@ -1,0 +1,73 @@
+[
+  {
+    "id": "decap-orchestrion",
+    "title": "Decap Orchestrion",
+    "line": "A dance-hall organ from around 1900, rebuilt around Arduino, Raspberry Pi and MIDI.",
+    "say": "It plays for museum visitors every day.",
+    "link": "https://letzbug.github.io/projects/projects/organ-1900.html",
+    "kind": "photo",
+    "image": "assets/orchestrion.webp",
+    "alt": "The Decap orchestrion, its lamps lit",
+    "height": 7.9,
+    "light": "#ff9a3c",
+    "aura": "#ff6418",
+    "effect": "lamps",
+    "nova": "show"
+  },
+  {
+    "id": "radio-jukebox",
+    "title": "Radio Jukebox",
+    "line": "A classic jukebox becomes an event machine: its original buttons start songs, prizes and stage light.",
+    "say": "Pick a song. Some keys win.",
+    "link": "https://letzbug.github.io/projects/projects/radio-juke.html",
+    "kind": "photo",
+    "image": "assets/jukebox.webp",
+    "alt": "A jukebox with glowing light tubes",
+    "height": 7.4,
+    "light": "#ff7a2a",
+    "aura": "#ff3d16",
+    "effect": "stage",
+    "nova": "pick"
+  },
+  {
+    "id": "quantum-pi",
+    "title": "Quantum Pi",
+    "line": "Frank’s final project for a quantum computing course: a Raspberry Pi that simulates how such a machine is run.",
+    "say": "The qubits are simulated. Everything you can touch is real.",
+    "link": "https://letzbug.github.io/projects/projects/quantum-pi.html",
+    "kind": "photo",
+    "image": "assets/quantum.webp",
+    "alt": "A brass column full of copper wires, with a touchscreen at its base",
+    "height": 8.5,
+    "light": "#ffc46a",
+    "aura": "#2f6bff",
+    "effect": "orbits",
+    "nova": "show"
+  },
+  {
+    "id": "liesen",
+    "title": "liesen.",
+    "line": "An experience about dyslexia. Feel the effort of reading, then try the tools that help. Prototype for Dyslexia Day Luxembourg 2028.",
+    "link": "https://letzbug.github.io/dys/?lang=en",
+    "linkText": "Try it",
+    "kind": "letters",
+    "alt": "Loose letters that settle into the sentence: Every brain reads in its own way."
+  },
+  {
+    "id": "lumetta",
+    "title": "Lumetta",
+    "line": "Tell it what a child loves. It writes, illustrates and narrates a story made for that child alone.",
+    "link": "https://letzbug.github.io/projects/projects/lumetta.html",
+    "kind": "book",
+    "alt": "A pop-up book with a small glowing light above it"
+  },
+  {
+    "id": "tormat",
+    "title": "TORMAT",
+    "line": "The assistant in Frank’s own jukebox workshop. It knows the manuals, studies photos and helps to find the fault.",
+    "say": "Named after the ring-core memory in old Seeburg jukeboxes.",
+    "kind": "cores",
+    "alt": "A grid of small magnetic rings in front of a spinning record",
+    "nova": "pick"
+  }
+]
