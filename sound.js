@@ -11,7 +11,7 @@ export class Sound {
     this.on = on; try { localStorage.setItem('sound', on ? 'on' : 'off'); } catch { /* private window */ }
     if (on && !this.ctx) this.build(); if (this.ctx) {
       const g = this.out.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(on ? 1 : 0, t + (on ? 1.2 : .35));
-      clearTimeout(this.off); if (on) this.ctx.resume(); else { this.hush(.3); this.off = setTimeout(() => this.ctx.suspend(), 450); }
+      clearTimeout(this.off); loud(on, this.ctx); if (on) this.ctx.resume(); else { this.hush(.3); this.off = setTimeout(() => this.ctx.suspend(), 450); }
     }
     this.changed(on);
   }
@@ -23,7 +23,9 @@ export class Sound {
     /* wind: filtered noise, only audible while the camera moves */
     const n = c.sampleRate * 3, b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; for (let i = 0; i < 4000; i++) { const f = i / 4000; d[i] = d[i] * f + d[n - 4000 + i] * (1 - f); } }
     const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / c.sampleRate; this.band = c.createBiquadFilter(); this.band.type = 'bandpass'; this.band.Q.value = .8; this.air = gain(0, this.out); s.connect(this.band); this.band.connect(this.air); s.start();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.on) c.resume(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { c.suspend(); loud(false); } else if (this.on) { loud(true, c); c.resume(); } });
+    /* phones interrupt the sound for calls and other apps; the next touch brings it back */
+    for (const n of ['click', 'touchend', 'keydown']) addEventListener(n, () => { if (this.on && c.state !== 'running') { loud(true, c); c.resume(); } }, true);
   }
   async get(url) { const r = await fetch(url); if (!r.ok) throw Error(`${url}: ${r.status}`); const b = await r.arrayBuffer(); return new Promise((ok, no) => this.ctx.decodeAudioData(b, ok, no)); }
   async start() {
@@ -54,6 +56,20 @@ export class Sound {
     out.fill(0); const m = this.talk, s = this.second; if (s == null || !m.lips) return out; const f = (s - (this.ctx.outputLatency || .02) + .045) * RATE, i = Math.floor(f), k = f - i, L = m.lips, n = L.length / 6; if (i < 0 || i >= n - 1) return out;
     for (let j = 0; j < 6; j++) out[j] = L[i * 6 + j] * (1 - k) + L[i * 6 + 6 + j] * k; return out;
   }
+}
+
+/* An iPhone on silent mutes this kind of sound, although it plays videos and music. So the page says that it is a player.
+   Where that is not accepted (older iPhones, or the page inside another page), a silent recording in a loop does the same. */
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let still = null;
+function loud(on, ctx) {
+  const a = navigator.audioSession; if (a) try { a.type = on ? 'playback' : 'auto'; } catch { /* not allowed here */ }
+  if (!on) return still?.pause(); if (!APPLE || a?.type === 'playback') return;
+  if (!still) {
+    const sr = ctx.sampleRate, d = new DataView(new ArrayBuffer(44 + sr * 2)), t = (o, x) => [...x].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0))); t(0, 'RIFF'); d.setUint32(4, 36 + sr * 2, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); t(36, 'data'); d.setUint32(40, sr * 2, true);
+    still = document.createElement('audio'); still.setAttribute('x-webkit-airplay', 'deny'); still.disableRemotePlayback = true; still.preload = 'auto'; still.loop = true; still.src = URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }));
+  }
+  still.play().catch(e => console.warn('Silent switch:', e.message));
 }
 
 /* ---------- from sound to lips ----------

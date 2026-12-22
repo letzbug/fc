@@ -84,21 +84,19 @@
   {
     "id": "liesen",
     "title": "liesen.",
-    "line": "An experience about dyslexia. Feel the effort of reading, then try the tools that help. Prototype for Dyslexia Day Luxembourg 2028.",
+    "line": "An experience about dyslexia. Feel the effort of reading, then try the tools that help.",
     "link": "https://letzbug.github.io/dys/?lang=en",
     "linkText": "Try it",
     "kind": "letters",
     "alt": "Loose letters that settle into the sentence: Every brain reads in its own way.",
     "speech": [
       "For many people, reading takes far more effort than you’d think.",
-      "liesen. lets you feel that for a moment, and then shows the tools that help.",
-      "It’s a prototype for Dyslexia Day in Luxembourg, in 2028."
+      "liesen. lets you feel that for a moment, and then shows the tools that help."
     ],
     "voice": "assets/voice/liesen.mp3",
     "cues": [
       0.12,
-      3.57,
-      7.86
+      3.57
     ],
     "say": "Reading can be hard work. Try how it feels.",
     "nova": "show"

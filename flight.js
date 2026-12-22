@@ -237,7 +237,7 @@ sound.changed = on => { $('sound').setAttribute('aria-pressed', on); $('sound').
 sound.changed(false); $('sound').addEventListener('click', () => sound.set(!sound.on));
 $('takeoff').addEventListener('click', () => { sound.set(true); $('takeoff').blur(); pilot.fly(pilot.next(pilot.at, 1)); });
 /* whoever had it on last time gets it back with the first click or key */
-{ let was = ''; try { was = localStorage.getItem('sound') || ''; } catch { /* private window */ } if (was === 'on') { const go = e => { removeEventListener('pointerup', go, true); removeEventListener('keydown', go, true); if (!sound.on && !e.target.closest?.('#sound,#takeoff')) sound.set(true); }; addEventListener('pointerup', go, true); addEventListener('keydown', go, true); } }
+{ let was = ''; try { was = localStorage.getItem('sound') || ''; } catch { /* private window */ } if (was === 'on') { const go = e => { removeEventListener('click', go, true); removeEventListener('keydown', go, true); if (!sound.on && !e.target.closest?.('#sound,#takeoff')) sound.set(true); }; addEventListener('click', go, true); addEventListener('keydown', go, true); } }
 /* the contact window stops the flight as long as it is open */
 for (const [n, hold] of [['talk', true], ['talkover', false]]) addEventListener(n, () => { pilot.hold = hold; pilot.to = null; pilot.v = 0; root.classList.toggle('talking', hold); });
 $('plain').addEventListener('click', e => { e.preventDefault(); off = true; sound.set(false); pilot.on = false; root.classList.remove('ready'); root.classList.add('nogl'); scrollTo(0, 0); });
