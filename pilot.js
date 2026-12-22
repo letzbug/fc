@@ -5,7 +5,7 @@ const CRUISE = .095, GAIN = .24, BRAKE = .17;
 
 export class Pilot {
   constructor(end, stops, calm) {
-    this.end = end; this.stops = stops; this.calm = calm; this.on = true;
+    this.end = end; this.stops = stops; this.calm = calm; this.on = true; this.hold = false;
     this.to = null; this.v = 0; this.boost = 1; this.cap = CRUISE; this.free = 0; this.sum = 0; this.last = -1e4; this.touching = this.armed = false; this.still = 0; this.start = 0;
     this.at = scrollY / this.max() * end; this.seen = scrollY;
     addEventListener('wheel', e => this.wheel(e), { passive: false });
@@ -27,6 +27,7 @@ export class Pilot {
   tour(to) { this.fly(to, Math.max(CRUISE, Math.abs(to - this.at) / 5.5)); }
 
   wheel(e) {
+    if (this.hold) { const d = e.target.closest?.('dialog'); if (!d || d.scrollHeight <= d.clientHeight) e.preventDefault(); return; }
     if (!this.on || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
     const now = performance.now(), px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1); if (!px) return;
     const fresh = now - this.last > 170 || px * this.sum < 0; if (fresh) this.sum = 0; this.last = now;
@@ -39,6 +40,7 @@ export class Pilot {
     if (push >= (this.tail ? 260 : 8)) { this.sum = 0; this.tail = false; this.fly(this.next(this.at, dir)); }
   }
   key(e) {
+    if (this.hold) { if (['PageDown', 'PageUp', 'Home', 'End', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && !e.target.closest?.('input,textarea,button,a')) e.preventDefault(); return; }
     if (!this.on || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea')) return;
     if (e.key === ' ' && e.target.closest?.('a,button')) return;
     const dir = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];

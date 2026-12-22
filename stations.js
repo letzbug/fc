@@ -120,7 +120,7 @@ function letters(st, data) {
   const cw = new THREE.Color('#eef3ff'), cd = new THREE.Color('#11143a'); st.light.color.set('#ffffff'); st.light.at.set(1.5, 7.5, 14); st.light.power = 84; st.aura.scale.setScalar(24); st.pool.visible = false;
   const tmp = V(0, 0, 0); let tall = false;
   return {
-    tall(on) { tall = on; g.position.set(on ? .22 : 1.55, on ? .1 : 0, 0); g.scale.setScalar(on ? .82 : 1); },
+    tall(on) { tall = on; const n = !on && st.p.nova; g.position.set(on ? .22 : n ? .62 : 1.55, on ? .1 : n ? .35 : 0, 0); g.scale.setScalar(on ? .82 : n ? .88 : 1); },
     update(time, b, x) {
       const done = ease(b, .86, 1), gone = ease(x, 0, 1);
       for (const l of L) { const o = l.i / L.length, k = ease(b, .20 + .36 * o, .50 + .38 * o), r = 1 - k; tmp.copy(l.off).multiplyScalar(r); if (tall) tmp.x *= .55;

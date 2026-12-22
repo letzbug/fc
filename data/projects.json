@@ -12,7 +12,20 @@
     "light": "#ff9a3c",
     "aura": "#ff6418",
     "effect": "lamps",
-    "nova": "show"
+    "nova": "show",
+    "speech": [
+      "This orchestrion is more than a hundred years old, and it still breathes.",
+      "Air pressure and punched cards decide every note.",
+      "Its electronics had given up, so Frank built new ones around the old mechanics.",
+      "Today it plays in a museum."
+    ],
+    "voice": "assets/voice/decap-orchestrion.mp3",
+    "cues": [
+      0.12,
+      4.26,
+      7.48,
+      12.28
+    ]
   },
   {
     "id": "radio-jukebox",
@@ -27,7 +40,18 @@
     "light": "#ff7a2a",
     "aura": "#ff3d16",
     "effect": "stage",
-    "nova": "pick"
+    "nova": "pick",
+    "speech": [
+      "Looks like a jukebox, acts like a game show.",
+      "The original buttons can start a song, a jingle or a win, with lights to match.",
+      "I already have a favourite button."
+    ],
+    "voice": "assets/voice/radio-jukebox.mp3",
+    "cues": [
+      0.12,
+      3.06,
+      8.29
+    ]
   },
   {
     "id": "quantum-pi",
@@ -42,7 +66,20 @@
     "light": "#ffc46a",
     "aura": "#2f6bff",
     "effect": "orbits",
-    "nova": "show"
+    "nova": "show",
+    "speech": [
+      "No, this is not a real quantum computer.",
+      "It’s a Raspberry Pi that simulates one, so you can see and touch how such a machine is run.",
+      "Many real ones work colder than outer space.",
+      "This one is happy on a desk."
+    ],
+    "voice": "assets/voice/quantum-pi.mp3",
+    "cues": [
+      0.12,
+      2.96,
+      8.54,
+      11.42
+    ]
   },
   {
     "id": "liesen",
@@ -51,7 +88,20 @@
     "link": "https://letzbug.github.io/dys/?lang=en",
     "linkText": "Try it",
     "kind": "letters",
-    "alt": "Loose letters that settle into the sentence: Every brain reads in its own way."
+    "alt": "Loose letters that settle into the sentence: Every brain reads in its own way.",
+    "speech": [
+      "For many people, reading takes far more effort than you’d think.",
+      "liesen. lets you feel that for a moment, and then shows the tools that help.",
+      "It’s a prototype for Dyslexia Day in Luxembourg, in 2028."
+    ],
+    "voice": "assets/voice/liesen.mp3",
+    "cues": [
+      0.12,
+      3.57,
+      7.86
+    ],
+    "say": "Reading can be hard work. Try how it feels.",
+    "nova": "show"
   },
   {
     "id": "lumetta",
@@ -59,7 +109,20 @@
     "line": "Tell it what a child loves. It writes, illustrates and narrates a story made for that child alone.",
     "link": "https://letzbug.github.io/projects/projects/lumetta.html",
     "kind": "book",
-    "alt": "A pop-up book with a small glowing light above it"
+    "alt": "A pop-up book with a small glowing light above it",
+    "speech": [
+      "What does your child love? Dinosaurs? Pirates? Space?",
+      "Tell Lumetta, and it writes a story just for that one child, adds a picture and reads it aloud.",
+      "Bedtime may take a little longer."
+    ],
+    "voice": "assets/voice/lumetta.mp3",
+    "cues": [
+      0.12,
+      3.94,
+      9.8
+    ],
+    "say": "One story, made for one child.",
+    "nova": "show"
   },
   {
     "id": "tormat",
@@ -68,6 +131,17 @@
     "say": "Named after the ring-core memory in old Seeburg jukeboxes.",
     "kind": "cores",
     "alt": "A grid of small magnetic rings in front of a spinning record",
-    "nova": "pick"
+    "nova": "pick",
+    "speech": [
+      "When an old jukebox goes silent, TORMAT helps Frank find out why.",
+      "It knows the manuals, looks at photos and narrows down the fault.",
+      "The name comes from the ring-core memory in old Seeburg jukeboxes."
+    ],
+    "voice": "assets/voice/tormat.mp3",
+    "cues": [
+      0.12,
+      4.3,
+      8.25
+    ]
   }
 ]

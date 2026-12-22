@@ -29,7 +29,7 @@ main{padding:clamp(26px,4vw,48px) var(--pad) 90px;max-width:1360px;margin:auto}
 .tag{position:absolute;right:10px;top:10px;padding:3px 9px;border-radius:6px;background:var(--warn);color:#201400;font:700 13px var(--d)}
 .text{padding:16px 18px;flex:1}.text h3{font-size:20px}.text p{margin-top:6px;color:var(--soft);font-size:15px}
 .acts{display:flex;gap:8px;padding:0 14px 14px;align-items:center}.acts button{height:38px;padding:0 13px}.acts .move{margin-left:auto;display:flex}.acts .move button{width:38px;padding:0;font-size:17px}
-#old{margin-top:64px}#archive{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+#old,#post{margin-top:64px}#postgo{margin-top:14px}#voicerow{display:grid;gap:10px}#voicerow .note{margin:0;min-height:1.4em}#archive{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
 #archive li{display:grid;grid-template-columns:96px 1fr auto;gap:18px;align-items:center;padding:10px 14px 10px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #archive .shot{height:62px;border-radius:6px}#archive .shot img{max-height:56px}#archive h3{font-size:17px}#archive .acts{padding:0}
 select{max-width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:600 15px var(--b)}

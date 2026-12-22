@@ -36,15 +36,45 @@ header{position:fixed;inset:0 0 auto;z-index:5;padding:22px var(--pad);display:f
 header a{text-decoration:none;padding:10px 0}
 header b{font-weight:700;white-space:nowrap}
 nav{display:flex;gap:clamp(16px,2.4vw,34px)}
-nav a:hover{color:var(--cy)}
+nav a:hover,nav button:hover{color:var(--cy)}
+nav{align-items:center;white-space:nowrap}nav .short{display:none}
+#sound{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 0;white-space:nowrap}
+#sound span{min-width:4.6em}
+#sound i{display:flex;align-items:center;gap:3px;height:18px}
+#sound b{width:3px;height:100%;background:currentColor;transform:scaleY(.18)}
+#sound[aria-pressed=true] i{color:var(--cy)}
+#sound[aria-pressed=true] b{animation:beat 1.1s ease-in-out infinite alternate}
+#sound b:nth-child(2){animation-delay:-.7s!important}#sound b:nth-child(3){animation-delay:-.35s!important}#sound b:nth-child(4){animation-delay:-.95s!important}
+@keyframes beat{0%{transform:scaleY(.25)}40%{transform:scaleY(.95)}70%{transform:scaleY(.45)}100%{transform:scaleY(.8)}}
+#sound:focus-visible{outline:2px solid var(--cy);outline-offset:6px;border-radius:3px}
+#talk{width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #35508A;border-radius:14px;background:#0A1230;color:var(--ink);overflow:auto;overscroll-behavior:contain}
+@media(pointer:coarse){.talking,.talking body{overflow:hidden}}
+#talk::backdrop{background:rgba(3,6,14,.72)}
+#talkform,#talkdone{padding:clamp(22px,4.5vw,40px);position:relative}
+#talkdone{display:none;outline:0}#talk.done #talkform{display:none}#talk.done #talkdone{display:block}
+#talkdone p{margin:14px 0 26px;color:var(--soft)}
+#talk h2{font-size:clamp(28px,4.4vw,40px);line-height:1.08;padding-right:44px}
+#talk label{display:block;margin:18px 0 8px;color:var(--soft);font-size:16px}
+#talk textarea,#talk input{width:100%;padding:13px 15px;border-radius:8px;border:1px solid #4A6192;background:#060C22;color:var(--ink);font:500 17px/1.5 var(--b)}
+#talk textarea{display:block;resize:vertical;min-height:7em}
+#talk textarea:focus,#talk input:focus{outline:2px solid var(--cy);outline-offset:0;border-color:transparent}
+#talk .pair{display:none;grid-template-columns:1fr 1fr;gap:16px}#talk .direct .pair{display:grid}
+#talk .use{display:none}#talk .direct .use{display:block;margin:10px 0 0;color:#93A8CC;font-size:15px}
+.trap{position:absolute;left:-9999px}
+#talknote{margin:16px 0 0;min-height:1.5em;color:var(--soft)}#talknote.bad{color:#FFB3A6}
+#talk .big{margin-top:8px}
+#talk .own{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:22px 0 0;color:var(--soft)}
+#copy{all:unset;cursor:pointer;padding:4px 0;border-bottom:2px solid var(--cy);color:var(--ink);font:500 16px var(--d)}#copy:focus-visible{outline:2px solid var(--cy);outline-offset:5px}
+#talkclose{all:unset;cursor:pointer;position:absolute;right:14px;top:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:8px}#talkclose:hover{color:var(--cy)}#talkclose:focus-visible{outline:2px solid var(--cy)}
 main{position:fixed;inset:0;z-index:3;pointer-events:none}
 .ch{position:absolute;opacity:0;visibility:hidden;will-change:transform,opacity}
-.ch a,.ch button{pointer-events:auto}
+.ch a,.ch button,.ch input,.ch textarea{pointer-events:auto}
 h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-height:1.02;text-wrap:balance}
 #c1{left:var(--pad);top:22vh;transform-origin:20% 60%}
 #c1 h1{font-size:clamp(58px,9.4vw,150px)}
-#hint{left:var(--pad);bottom:max(28px,4vh);font-family:var(--d);display:flex;align-items:center;gap:14px}
-#hint i{width:1px;height:44px;background:linear-gradient(var(--cy),transparent);transform-origin:top;animation:drop 2.2s cubic-bezier(.6,0,.2,1) infinite}
+#hint{left:var(--pad);bottom:max(28px,5vh);font-family:var(--d);display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+#hint p{margin:0;display:flex;align-items:center;gap:14px}
+#hint i{width:1px;height:30px;background:linear-gradient(var(--cy),transparent);transform-origin:top;animation:drop 2.2s cubic-bezier(.6,0,.2,1) infinite}
 @keyframes drop{0%{transform:scaleY(0)}55%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
 #c2,#c3{left:var(--pad);bottom:9vh;font-size:clamp(34px,3.9vw,66px);transform-origin:30% 50%}
 #c2 h2,#c3 h2{font-size:inherit}
@@ -80,11 +110,9 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
 #solve p{margin:10px 0 0;max-width:23em;color:var(--soft);font-size:clamp(16px,1.2vw,19px);line-height:1.5}
 #end{left:var(--pad);bottom:max(28px,5vh);width:min(640px,52vw)}
 #end h2{font-size:clamp(34px,min(3.7vw,6.6vh),60px)}
-#ask{display:flex;gap:12px;margin-top:22px}
-#ask input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:8px;border:1px solid #4A6192;background:rgba(11,20,48,.9);color:var(--ink);font:500 17px var(--b)}
-#ask input::placeholder{color:var(--soft);opacity:1}
-#ask button{height:56px;padding:0 26px;border:0;border-radius:8px;background:#1F4CFF;color:#fff;font:700 17px var(--d);cursor:pointer}
-#ask button:hover{background:#3A63FF}
+.big{height:56px;padding:0 26px;border:0;border-radius:8px;background:#1F4CFF;color:#fff;font:700 17px var(--d);cursor:pointer}
+.big:hover{background:#3A63FF}.big:disabled{opacity:.6;cursor:default}
+#end .big{margin-top:24px}
 #end p{margin:14px 0 0;font-size:16px;color:var(--soft)}
 #end .lead{margin:16px 0 0;font-size:clamp(16px,1.2vw,19px);line-height:1.5}
 #map{position:absolute;inset:0;visibility:hidden;opacity:0}
@@ -94,7 +122,8 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
 #plain:focus{top:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .say{position:absolute;z-index:4;margin:0;padding:15px 20px;max-width:20em;border-radius:16px;border:1px solid #3B5488;background:rgba(9,17,42,.86);font-size:clamp(15px,1.15vw,18px);line-height:1.45;text-wrap:balance;opacity:0;visibility:hidden}
-.st~.say{max-width:14em}
+.say button{all:unset;cursor:pointer;pointer-events:auto;display:block;width:max-content;margin-top:8px;padding:2px 0;border-bottom:2px solid var(--cy);font:500 .95em var(--d)}.say button:hover{color:var(--cy)}.say button:focus-visible{outline:2px solid var(--cy);outline-offset:4px}
+.st~.say{max-width:16em}
 #say#say{max-width:20em}
 #rail{position:fixed;z-index:5;right:18px;top:50%;translate:0 -50%;display:flex;flex-direction:column}
 #rail button{all:unset;cursor:pointer;width:28px;height:30px;display:grid;place-items:center}
@@ -105,22 +134,22 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
 #way{height:2700vh}
 #c1:not([style]){opacity:1;visibility:visible}
 @media(max-width:760px){
-  header{padding-block:12px}nav a:first-child{display:none}
+  header{padding-block:12px}nav a:first-child,#sound span{display:none}#sound{padding:10px 6px}nav .long{display:none}nav .short{display:inline}
   #rail,#map{display:none!important}
-  #c1{top:15vh}#hint{bottom:auto;top:calc(15vh + 86px)}#c2{bottom:auto;top:13vh}#c3{top:13vh}
+  #c1{top:15vh}#hint{bottom:auto;top:calc(15vh + 92px)}#c2{bottom:auto;top:13vh}#c3{top:13vh}
   #c4{top:11vh;bottom:auto}#c4 p{display:none}
   .st{top:10vh;translate:none;width:auto;right:var(--pad)}
   .st h2{font-size:36px}.st p{margin-top:8px;font-size:16px;line-height:1.4}.st .n{margin-bottom:4px;font-size:16px}.st a{margin-top:8px;font-size:17px}
   #c6,#c7{top:24vh;font-size:13vw}
   #who{top:max(33vh,225px);translate:none;width:auto;right:var(--pad)}#who .role{margin-bottom:4px;font-size:10.5px;letter-spacing:.07em}#who h2{margin-top:18px;font-size:min(14.5vw,8vh)}#who .lead{margin-top:18px}
-  #end{top:26.5vh;bottom:auto;width:auto;right:var(--pad)}#end h2{font-size:32px}#ask{margin-top:16px;gap:8px}#ask input,#ask button{height:50px}#ask button{padding:0 18px}#end p{margin-top:10px}#end .lead{margin-top:10px;font-size:15px;line-height:1.45}
+  #end{top:26.5vh;bottom:auto;width:auto;right:var(--pad)}#end h2{font-size:32px}#end .big{margin-top:16px;height:50px}#end p{margin-top:10px}#end .lead{margin-top:10px;font-size:15px;line-height:1.45}
   #solve{top:max(26.5vh,176px);bottom:auto;right:var(--pad)}#solve h2{font-size:32px}#solve ul{grid-template-columns:1fr;gap:20px;margin-top:20px}#solve li{padding-left:32px}#solve i{position:absolute;left:0;top:5px;margin:0}#solve h3{font-size:20px}#solve p{margin-top:4px;font-size:15.5px;line-height:1.4}
-  .say,.st~.say,#say#say{max-width:50vw;padding:12px 15px}
+  .say,.st~.say,#say#say{max-width:50vw;padding:12px 15px}#talk .pair{grid-template-columns:1fr;gap:0}
 }
 /* no 3D on this device: a plain page with the same words */
 .nogl main,.nogl .ch{position:static;opacity:1!important;visibility:visible!important;translate:none!important;transform:none!important;width:auto!important;max-width:none;text-align:left}
 .nogl main{padding:120px var(--pad) 80px;display:grid;gap:72px;pointer-events:auto}
-.nogl #way,.nogl #hint,.nogl #rail,.nogl .say,.nogl #gl,.nogl #map,.nogl #c6,.nogl #c7,.nogl #tag,.nogl #plain{display:none}
+.nogl #way,.nogl #hint,.nogl #rail,.nogl .say,.nogl #gl,.nogl #map,.nogl #c6,.nogl #c7,.nogl #tag,.nogl #plain,.nogl #sound{display:none}
 .nogl .st img,.nogl #who .logo{display:block;margin-top:24px}
 .st img{display:none;max-width:min(100%,420px);max-height:520px;width:auto;height:auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}#gl{transition:opacity .35s}}
@@ -135,12 +164,13 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
   <a href="#top" data-go="0"><b>Frank G × Cameron</b></a>
   <nav aria-label="Main">
     <a href="#project" data-go="1">Projects</a>
-    <a href="#end" data-go="end">Start a conversation</a>
+    <button type="button" id="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Sound off</span></button>
+    <a href="mailto:info@frankandcameron.com" data-talk aria-label="Start a conversation"><span class="long">Start a conversation</span><span class="short">Contact</span></a>
   </nav>
 </header>
 <main id="top">
   <section class="ch" id="c1"><h1>Your idea.</h1></section>
-  <p class="ch" id="hint" style="margin:0"><i></i>Scroll to fly</p>
+  <div class="ch" id="hint"><button type="button" id="takeoff" class="big">Fly with sound</button><p><i></i>or just scroll</p></div>
   <section class="ch" id="c2"><h2>Built around<br>the problem.</h2></section>
   <section class="ch" id="c3"><h2>Not around<br>a product<br>catalogue.</h2></section>
   <section class="ch" id="c4"><h2>Human<br>× AI</h2><p>Two complementary partners. We build what doesn’t exist yet.</p></section>
@@ -167,11 +197,27 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
   <section class="ch" id="end">
     <h2>Have something<br>unusual in mind?</h2>
     <p class="lead">Tell us the problem. If you have an idea, a workflow that needs fixing, or a technical challenge that does not fit into a standard box — that is exactly where the conversation gets interesting.</p>
-    <div id="ask"><label class="sr" for="idea">Your idea</label><input id="idea" type="text" maxlength="600" autocomplete="off" placeholder="Tell us what it is"><button type="button" id="send">Send</button></div>
+    <button type="button" class="big" data-talk>Start a conversation</button>
     <p>Or write to <a href="mailto:info@frankandcameron.com">info@frankandcameron.com</a></p>
   </section>
-  <p class="say" id="say">Hi, I’m Nova. Frank has the ideas, Cameron writes the code. I’ll show you around.</p>
+  <p class="say" id="say"></p>
+  <p class="say" id="sayend"></p>
 </main>
+<dialog id="talk" aria-labelledby="talkh">
+  <form id="talkform" novalidate>
+    <button type="button" id="talkclose" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <h2 id="talkh">What do you have in mind?</h2>
+    <label for="idea">A few lines are enough: the problem, the idea, the machine that refuses.</label>
+    <textarea id="idea" rows="6" maxlength="4000"></textarea>
+    <div class="pair"><div><label for="mail">Your email</label><input id="mail" type="email" autocomplete="email" maxlength="200"></div><div><label for="name">Your name (optional)</label><input id="name" type="text" autocomplete="name" maxlength="80"></div></div>
+    <p class="trap" aria-hidden="true"><label for="web">Leave this empty</label><input id="web" type="text" tabindex="-1" autocomplete="off"></p>
+    <p id="talknote" role="status"></p>
+    <button type="submit" class="big" id="talksend">Open my mail app</button>
+    <p class="own"><span id="address">info@frankandcameron.com</span><button type="button" id="copy">Copy address</button></p>
+    <p class="use">We use your details only to answer you.</p>
+  </form>
+  <div id="talkdone" tabindex="-1"><h2>Your message is on its way.</h2><p>Thank you. You will get an answer by email.</p><button type="button" class="big" onclick="this.closest('dialog').close()">Back to the flight</button></div>
+</dialog>
 <div id="rail" role="group" aria-label="Jump to"></div>
 <div id="way" aria-hidden="true"></div>
 <script type="module">
@@ -184,11 +230,11 @@ h1,h2{margin:0;font-family:var(--d);font-weight:700;letter-spacing:-.037em;line-
     const s = make('section', { className: 'ch st', id: 'p' + i }, make('p', { className: 'n', textContent: `Project ${i + 1} of ${list.length}` }), make('h2', { textContent: q.title }), make('p', { textContent: q.line }));
     if (q.link) s.append(make('a', { href: q.link, target: '_blank', rel: 'noopener', textContent: (q.linkText || 'See the project') + ' →' }));
     if (q.image) s.append(make('img', { src: q.image, alt: q.alt || '', loading: 'lazy' }));
-    $('c6').before(s); if (q.say) $('top').append(make('p', { className: 'say', id: 'say' + i, textContent: q.say }));
+    $('c6').before(s); if (q.nova) $('top').append(make('p', { className: 'say', id: 'say' + i }));
     const a = make('a', { href: '#p' + i, textContent: q.title }); a.dataset.go = AT[i]; $('map').append(a);
   });
   for (const [to, name] of [[0, 'Your idea'], [.235, 'The problem'], [.635, 'Human × AI'], ...list.map((q, i) => [AT[i], q.title]), [TOUR, 'All six projects'], [MARK, 'The mark'], [WHO, 'Who we are'], [SOLVE, 'What we solve'], [END, 'Contact']]) { const b = make('button', { type: 'button' }); b.dataset.go = to; b.setAttribute('aria-label', name); $('rail').append(b); }
-  document.querySelector('[data-go=end]').dataset.go = END;
+  import('./contact.js');
   import('./flight.js').catch(e => { console.error(e); document.documentElement.classList.add('nogl') });
 </script>
 </body>

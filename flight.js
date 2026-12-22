@@ -12,6 +12,7 @@ import { projects, startAt } from './projects.js';
 import { World } from './world.js';
 import { Station } from './stations.js';
 import { Nova } from './nova.js';
+import { Sound } from './sound.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,16 +56,21 @@ const view = new RenderPass(world.scene, cam); comp.addPass(view); comp.addPass(
 
 /* Nova has a flat layer of her own, so the light effects leave her skin alone */
 const flat = new THREE.Scene(), flatCam = new THREE.OrthographicCamera(0, 1, 1, 0, -10, 10);
-const hello = new Nova({ src: 'nova-hello', loop: 5, aspect: .904, still: calm }), show = new Nova({ src: 'nova-show', loop: 0, aspect: 1.12, still: calm });
-const pick = new Nova({ src: 'nova-pick', loop: 0, aspect: 1.12, still: calm }), invite = new Nova({ src: 'nova-invite', loop: 0, aspect: 1.12, still: calm });
+const hello = new Nova({ src: 'nova-hello', still: calm, zone: [.33, .33] }), show = new Nova({ src: 'nova-show', still: calm });
+const pick = new Nova({ src: 'nova-pick', still: calm }), invite = new Nova({ src: 'nova-invite', still: calm, zone: [.10, .33] });
 flat.add(hello.group, show.group, pick.group, invite.group);
 /* her finger meets a key: a ring of light on the glass, and the stage answers. [second, x, y] in her film */
 const TAPS = [[1.64, .19, .31], [2.44, .155, .215]], ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
   vertexShader: 'varying vec2 vP;void main(){vP=position.xy*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform float uK;varying vec2 vP;void main(){float r=length(vP),w=.05+.05*uK,a=smoothstep(w,0.,abs(r-uK*.9))*(1.-uK)+smoothstep(.55,0.,r)*pow(1.-uK,4.);gl_FragColor=vec4(mix(vec3(.23,.82,1.),vec3(.95,.99,1.),1.-uK)*a,1.);}' }));
 ring.renderOrder = 5; ring.visible = false; flat.add(ring);
-/* who appears when: film, place on the screen, time, bubble */
-const CAST = [{ who: hello, spot: 'hello', at: [.56, .625, .695, .75] }, ...projects.flatMap((q, i) => q.nova ? [{ who: { show, pick }[q.nova], spot: 'show', at: TIME[i].nova, say: 'say' + i }] : []), { who: invite, spot: 'end', at: [END - .10, END - .03, 9, 10] }];
+/* who appears when: film, place on the screen, time, balloon. line: what the balloon says without sound, text and cues:
+   what she says with sound, sentence by sentence, with the second at which each one starts */
+const HELLO = { voice: 'assets/voice/hello.mp3', cues: [.12, 1.65, 5.81], text: ['Hi, I’m Nova.', 'Frank has the ideas, Cameron writes the code, and I know the way.', 'Come along, I’ll show you what they’ve built.'] };
+const YOU = { voice: 'assets/voice/invite.mp3', cues: [.12, 1.59, 5.39], text: ['Now it’s your turn.', 'If you have an idea that doesn’t fit any box, tell us about it.', 'The stranger, the better.'] };
+const CAST = [{ who: hello, spot: 'hello', at: [.56, .625, .695, .75], say: 'say', line: 'Hi, I’m Nova. Frank has the ideas, Cameron writes the code. I’ll show you around.', ...HELLO },
+  ...projects.flatMap((q, i) => q.nova ? [{ who: { show, pick }[q.nova], spot: 'show', at: TIME[i].nova, say: 'say' + i, line: q.say || '', ...(q.voice && { voice: q.voice, cues: q.cues || [], text: q.speech || [] }) }] : []),
+  { who: invite, spot: 'end', at: [END - .10, END - .03, 9, 10], say: 'sayend', line: '', ...YOU }];
 
 const stations = [], NIGHT = [0, 3 / 255, 12 / 255]; let off = false;
 let W = 1, H = 1, tall = false, quality = 1, p = 0, vel = 0, time = 0, last = 0, mx = 0, my = 0, tx = 0, ty = 0;
@@ -117,14 +123,14 @@ function aim(p, time) {
 /* where Nova stands, in pixels from the lower left corner */
 function rects() {
   const hh = tall ? Math.min(H * .50, W * 1.12) : Math.min(H * .80, W * .5), hs = tall ? Math.min(H * .38, W * .84) : Math.min(H * .66, W * .40);
-  const he = tall ? Math.min(H * .36, W * .9, H - low[1]) : Math.min(H * .66, W * .40);
+  const he = tall ? W > 760 ? Math.min(H * .34, W * .42) : Math.min(H * .36, W * .9, H - low[1]) : Math.min(H * .66, W * .40);
   return { end: { h: he, y: 0, x: W - he * invite.aspect - (tall ? 0 : W * .025) }, hello: { h: hh, y: 0, x: tall ? W - hh * hello.aspect * .97 : W - hh * hello.aspect - W * .045 }, show: { h: hs, y: 0, x: W - hs * show.aspect * (tall ? .985 : 1) - (tall ? 0 : W * .012) } };
 }
 /* hair: left edge of her hair, low: height of the balloon beside her, both as parts of her height */
 function bubble(el, on, rect, hair, low, beside) {
-  el.style.opacity = on.toFixed(3); el.style.visibility = on > .01 ? 'visible' : 'hidden'; if (on <= .01) return;
+  if (!el.textContent) on = 0; el.style.opacity = on.toFixed(3); el.style.visibility = on > .01 ? 'visible' : 'hidden'; if (on <= .01) return;
   const h = el.offsetHeight, above = !beside && H - rect.h - h > 70;
-  const w = el.offsetWidth, r = above ? Math.max(tall ? 16 : 40, W - rect.x - rect.h * (hair + .17) - w * .5) : W - rect.x - rect.h * hair + 14;
+  const w = el.offsetWidth, r = above ? Math.max(W <= 760 ? 16 : 54, W - rect.x - rect.h * (hair + .17) - w * .5) : W - rect.x - rect.h * hair + 14;
   el.style.right = Math.min(r, W - w - 16) + 'px';
   el.style.top = H - h - (above ? rect.h * .985 + 10 : rect.h * low) + 'px'; el.style.transform = `translateY(${((1 - on) * 14).toFixed(1)}px)`;
 }
@@ -158,6 +164,20 @@ function bits(p, z) {
   });
 }
 
+/* ---------- Nova's voice ---------- */
+const sound = new Sound(), lipsNow = new Float32Array(6); let speaker = null; if (window.flightTest !== undefined || location.hostname === "127.0.0.1") root.sound = sound;
+/* she starts when the camera has arrived and stops when it leaves; coming back lets her begin again */
+function speak(c, on) {
+  if (!c.voice) return write(c, c.line);
+  if (on < .05) { c.told = false; if (speaker === c) { sound.hush(.3); speaker = null; } }
+  const there = pilot.to == null || Math.abs(pilot.to - pilot.at) < .03;
+  if (sound.on && sound.ctx) { if (on > .02) sound.fetchVoice(c.voice); if (on > .9 && there && !c.told) { c.told = true; speaker = c; sound.say(c.voice, () => { if (speaker === c) speaker = null; }); } if (speaker === c && !there && on < .75) { sound.hush(.3); speaker = null; } }
+  else if (speaker === c) speaker = null;
+  const s = speaker === c ? sound.second : null; if (s == null) return write(c, c.line, !sound.on); let i = 0; c.cues.forEach((t, k) => { if (s >= t - .1) i = k; }); write(c, c.text[i] || c.line);
+}
+/* the balloon: her line, or the sentence she is just saying */
+function write(c, text, ask) { const k = text + (ask ? '|' : ''); if (c.now === k) return; c.now = k; const el = $(c.say); el.replaceChildren(text); if (ask && text && c.voice) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Let her explain'; b.onclick = () => sound.set(true); el.append(b); } }
+
 const from = { x: 0, y: 0 };
 function frame(now, dt) {
   const k = aim(p, time), r = rects();
@@ -178,13 +198,14 @@ function frame(now, dt) {
   /* one film can appear at several places, but only at one at a time */
   for (const n of new Set(CAST.map(c => c.who))) {
     let best = null, b = 0; for (const c of CAST) if (c.who === n) { const o = ease(p, c.at[0], c.at[1]) * (1 - ease(p, c.at[2], c.at[3])); if (!best || o > b) { best = c; b = o; } }
-    const q = r[best.spot]; if (best.spot === 'show') { from.x = q.x + q.h * .2; from.y = q.h * .55; } else if (best.spot === 'end') { from.x = W * .7; from.y = H * .5; } n.update(b, time, q, from);
+    const q = r[best.spot]; if (best.spot === 'show') { from.x = q.x + q.h * .2; from.y = q.h * .55; } else if (best.spot === 'end') { from.x = W * .7; from.y = H * .5; } n.update(b, time, q, from); n.lips(b > .5 && sound.talk && speaker === best ? sound.mouth(lipsNow) : null);
   }
   let hit = 0; ring.visible = false; const film = pick.film ? pick.video.currentTime : 0, q = r.show;
   if (pick.on && pick.b > .7) for (const [s, x, y] of TAPS) { const t = film - s; if (t >= 0 && t < .8) { ring.visible = t < .6; ring.position.set(q.x + q.h * pick.aspect * x, q.h * y, 1); ring.scale.setScalar(q.h * .34); ring.material.uniforms.uK.value = Math.min(1, t / .6); hit = Math.max(hit, Math.min(1, t * 14) * Math.exp(-t * 4)); } }
   stations.forEach(s => s.hit = hit);
   const talk = c => ease(ease(p, c.at[0], c.at[1]) * (1 - ease(p, c.at[2], c.at[3])), .86, 1);
-  bubble($('say'), talk(CAST[0]), r.hello, .40, .72, false); for (const c of CAST) if (c.say) bubble($(c.say), talk(c), r.show, .56, tall ? .44 : .66, tall);
+  for (const c of CAST) { const on = talk(c); speak(c, on); if (c.spot === 'hello') bubble($(c.say), on, r.hello, .40, .72, false); else bubble($(c.say), on, r[c.spot], .56, tall ? .44 : .66, tall && (c.spot !== 'end' || W <= 760)); }
+  const still = pilot.to == null ? 0 : clamp(Math.abs(vel) * 9); sound.update(dt, still, ease(p, RISE[0], RISE[1]) * (1 - ease(p, WHO, WHO + .08)) * .5);
   names(p);
   /* the track settles into one plane, then the mark is laid over it */
   const plane = ease(p, RISE[1] - .10, LAY[0]); world.scene.scale.z = 1 - .95 * plane; world.deep.material.opacity = .10 * (1 - plane); world.scene.environmentIntensity *= 1 + 1.5 * plane; world.metal.color.setRGB(1 + .5 * plane, 1 + .16 * plane, 1 - .18 * plane); const laid = clamp((p - LAY[0]) / (LAY[1] - LAY[0])), z = spot(p); mark.update(laid, plane, calm ? -1 : time, z); view.scene = laid < 1 ? world.scene : world.night;
@@ -203,7 +224,7 @@ function loop(now) {
   const to = pilot.step(dt);
   if (calm) { const s = STOPS.reduce((a, b) => Math.abs(b - to) < Math.abs(a - to) ? b : a); if (s !== p && !swap) { swap = true; $('gl').style.opacity = 0; setTimeout(() => { p = s; swap = false; $('gl').style.opacity = ''; }, 350); } }
   else { const next = p + (to - p) * (1 - Math.exp(-dt * 4.6)); vel += ((next - p) / dt - vel) * .25; p = next; mx += (tx - mx) * .05; my += (ty - my) * .05; }
-  frame(now, dt); watch(dt);
+  watch(dt); frame(now, dt);
 }
 let swap = false;
 
@@ -211,10 +232,15 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 let wide = innerWidth; addEventListener('resize', () => { if (!touch || innerWidth !== wide) { wide = innerWidth; size(); if (!touch) pilot.put(); } });
 if (!touch) addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = 1 - e.clientY / innerHeight * 2; }, { passive: true });
 
-/* the message goes to the visitor's own mail program */
-const send = () => { const t = $('idea').value.trim(); location.href = 'mailto:info@frankandcameron.com?subject=' + encodeURIComponent('Something unusual in mind') + (t ? '&body=' + encodeURIComponent(t) : ''); };
-$('send').addEventListener('click', send); $('idea').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-$('plain').addEventListener('click', e => { e.preventDefault(); off = true; pilot.on = false; root.classList.remove('ready'); root.classList.add('nogl'); scrollTo(0, 0); });
+/* sound: one switch in the menu, one button for the take-off */
+sound.changed = on => { $('sound').setAttribute('aria-pressed', on); $('sound').querySelector('span').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); if (on) CAST.forEach(c => { if (c !== speaker) c.told = false; }); };
+sound.changed(false); $('sound').addEventListener('click', () => sound.set(!sound.on));
+$('takeoff').addEventListener('click', () => { sound.set(true); $('takeoff').blur(); pilot.fly(pilot.next(pilot.at, 1)); });
+/* whoever had it on last time gets it back with the first click or key */
+{ let was = ''; try { was = localStorage.getItem('sound') || ''; } catch { /* private window */ } if (was === 'on') { const go = e => { removeEventListener('pointerup', go, true); removeEventListener('keydown', go, true); if (!sound.on && !e.target.closest?.('#sound,#takeoff')) sound.set(true); }; addEventListener('pointerup', go, true); addEventListener('keydown', go, true); } }
+/* the contact window stops the flight as long as it is open */
+for (const [n, hold] of [['talk', true], ['talkover', false]]) addEventListener(n, () => { pilot.hold = hold; pilot.to = null; pilot.v = 0; root.classList.toggle('talking', hold); });
+$('plain').addEventListener('click', e => { e.preventDefault(); off = true; sound.set(false); pilot.on = false; root.classList.remove('ready'); root.classList.add('nogl'); scrollTo(0, 0); });
 
 /* everything is prepared before take-off, so nothing stutters on the way */
 const texture = async src => { const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

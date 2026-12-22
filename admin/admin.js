@@ -1,5 +1,6 @@
 import * as bild from './bild.js';
 import { draft, worker, base64, zip } from './lager.js';
+import * as stimme from './stimme.js';
 
 const $ = id => document.getElementById(id), all = (q, r = document) => [...r.querySelectorAll(q)], pick = (name, v) => { const e = all(`input[name=${name}]`); if (v !== undefined) e.forEach(i => i.checked = i.value === v); return e.find(i => i.checked)?.value; };
 const el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids.filter(k => k != null)); return e; };
@@ -18,10 +19,11 @@ Bitte genau so:
 - Scharf, natürliche Farben, kein Text im Bild, kein Rahmen. Mindestens 1500 Pixel hoch.`;
 
 let online = null, cur = null, live = false, canCut = false, files = new Map(); const urls = new Map();
+const ton = path => urls.get(path) || '../' + path;
 const src = p => STAGE[p.kind] || urls.get(p.image) || '../' + p.image;
 const keep = (path, blob) => { files.set(path, blob); if (urls.has(path)) URL.revokeObjectURL(urls.get(path)); urls.set(path, URL.createObjectURL(blob)); };
 const dirty = () => J(cur) !== J({ projects: online.projects, archive: online.archive });
-const used = () => [...files].filter(([path]) => [...cur.projects, ...cur.archive].some(p => p.image === path));
+const used = () => [...files].filter(([path]) => [...cur.projects, ...cur.archive].some(p => p.image === path || p.voice === path));
 
 function news(text, kind = '', ...buttons) { const n = $('news'); n.className = kind; n.replaceChildren(...(text ? [el('p', { textContent: text }), ...buttons] : [])); }
 const act = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
@@ -45,13 +47,13 @@ function draw() {
         act('Löschen', async () => { if (await ask(`„${p.title}“ löschen?`, 'Löschen', el('p', { textContent: 'Das Projekt verschwindet aus dem Archiv, sobald du veröffentlichst.' }))) { cur.archive.splice(cur.archive.indexOf(p), 1); save(); } }, 'quiet')));
   }));
   const n = cur.projects.filter((p, i) => J(p) !== J(online.projects[i])).length, d = dirty(); $('state').textContent = !d ? 'Alles ist online.' : n ? `${n === 1 ? '1 Platz' : n + ' Plätze'} geändert, noch nicht online` : 'Archiv geändert, noch nicht online'; if (!d && !live) $('state').textContent = 'Keine Änderungen'; $('state').className = d ? 'changed' : '';
-  $('go').textContent = live ? 'Veröffentlichen' : 'Änderungen als ZIP'; $('go').disabled = !d; $('link').textContent = live ? 'Abmelden' : 'Verbinden';
+  post(); $('go').textContent = live ? 'Veröffentlichen' : 'Änderungen als ZIP'; $('go').disabled = !d; $('link').textContent = live ? 'Abmelden' : 'Verbinden';
 }
 function save() { draw(); dirty() ? draft.set({ cur, base: online.base, files: used(), at: Date.now() }) : draft.drop(); }
 
 /* ---------- test flight ---------- */
 function fly(list, i) {
-  window.flightDraft = list.map(p => ({ ...p, ...(p.image && { image: new URL(src(p), location.href).href }) }));
+  window.flightDraft = list.map(p => ({ ...p, ...(p.image && { image: new URL(src(p), location.href).href }), ...(p.voice && { voice: new URL(ton(p.voice), location.href).href }) }));
   const f = el('iframe', { title: 'Probeflug', src: `../index.html?preview&at=${i}` }); all('.sky', $('flight'))[0].replaceChildren(f); f.onload = () => f.contentWindow?.focus(); $('flight').showModal();
 }
 $('land').onclick = () => $('flight').close(); $('flight').onclose = () => { all('.sky', $('flight'))[0].replaceChildren(); };
@@ -64,14 +66,26 @@ async function edit(i, fresh = false) {
   const p = fresh ? { kind: 'photo', nova: 'show', effect: 'calm' } : clone(cur.projects[i]);
   E = { i, fresh, p, base: null, mask: null, undo: [], screen: p.effect === 'screen', framed: p.effect === 'screen', look: { auto: fresh, light: 0, contrast: 0, color: 0 }, touched: false, ownLight: !fresh, ownFx: !fresh };
   $('edith').textContent = fresh ? `Neues Projekt für Platz ${i + 1} (statt ${cur.projects[i].title})` : `${p.title} bearbeiten`; $('take').textContent = fresh ? 'Projekt ersetzen' : 'Übernehmen'; $('wrong').textContent = $('picnote').textContent = ''; $('file').value = '';
-  for (const k of F) { $('f-' + k).value = p[k] || ''; } count(); pick('nova', p.nova || ''); pick('effect', p.effect && p.effect !== 'screen' ? p.effect : 'calm'); $('f-light').value = p.light || '#9fd0ff';
+  for (const k of F) { $('f-' + k).value = p[k] || ''; } $('f-speech').value = (p.speech || []).join(' '); E.voice = p.voice ? { path: p.voice, cues: p.cues || [], text: $('f-speech').value } : null; quiet(); $('voicenote').textContent = ''; count(); pick('nova', p.nova || ''); pick('effect', p.effect && p.effect !== 'screen' ? p.effect : 'calm'); $('f-light').value = p.light || '#9fd0ff';
   const own = STAGE[p.kind]; $('special').hidden = !own; $('help').hidden = $('fx').hidden = $('lightrow').hidden = !!own; $('drop').hidden = !!own || !fresh; $('work').hidden = true; if (own) all('img', $('special'))[0].src = own; rows();
   $('edit').showModal();
   if (!own && !fresh) try { $('work').hidden = false; busy('Bild wird geladen'); const e = E, c = await bild.open(await (await fetch(src(p))).blob()); if (E !== e) return; start(c, true); } catch { note('Das Bild ließ sich nicht laden. Du kannst ein neues nehmen.'); } finally { busy(); }
 }
+/* ---------- Nova's voice ---------- */
+const spoken = () => $('f-speech').value.replace(/\s+/g, ' ').trim(), player = new Audio(); player.onended = player.onpause = () => $('listen').textContent = 'Anhören';
+function quiet() { player.pause(); player.removeAttribute('src'); }
+function voiceRow() { const t = spoken(), v = E.voice, fresh = v && v.text === t; $('voice').disabled = !t || E.speaking || fresh; $('own').disabled = !t || E.speaking; $('listen').hidden = !fresh; if (!E.speaking && !E.voiceBad) $('voicenote').textContent = !t ? 'Ohne Text bleibt Nova stumm und zeigt nur die Sprechblase.' : fresh ? (v.blob ? 'Fertig. Hör sie dir an.' : '') : v ? 'Der Text ist neu. Erzeuge die Stimme noch einmal, damit beides zusammenpasst.' : 'Jetzt fehlt nur noch die Stimme.'; }
+async function giveVoice(how) {
+  const e = E, t = spoken(); if (!t) return; quiet(); e.speaking = true; e.voiceBad = false; voiceRow();
+  try { const list = stimme.sentences(t), r = await how(list, m => { if (E === e) $('voicenote').textContent = m + ' …'; }); if (E !== e) return; e.voice = { path: '', blob: r.blob, type: r.type, cues: r.cues, text: t }; $('wrong').textContent = ''; }
+  catch (x) { if (E === e) { e.voiceBad = true; $('voicenote').textContent = x.message; } } finally { e.speaking = false; if (E === e) voiceRow(); }
+}
+$('voice').onclick = () => giveVoice(stimme.speak); $('own').onclick = () => { $('record').value = ''; $('record').click(); }; $('record').onchange = e => { const f = e.target.files[0]; if (f) giveVoice(list => stimme.recording(f, list)); };
+$('listen').onclick = () => { if (!player.paused) return player.pause(); const v = E.voice; player.src = v.blob ? v.url ||= URL.createObjectURL(v.blob) : ton(v.path); $('listen').textContent = 'Stopp'; player.play().catch(() => { $('voicenote').textContent = 'Die Aufnahme lässt sich hier nicht abspielen.'; }); };
+$('f-speech').oninput = () => { E.voiceBad = false; count(); voiceRow(); $('wrong').textContent = ''; };
 const note = t => $('picnote').textContent = t, busy = t => { $('busy').hidden = !t; $('busy').textContent = t ? t + ' …' : ''; };
 function count() { for (const s of all('small[data-for]')) { const f = $(s.dataset.for), n = f.maxLength - f.value.length; s.textContent = n < 25 ? `noch ${n} Zeichen` : ''; s.className = n < 5 ? 'full' : ''; } }
-function rows() { $('sayrow').hidden = !pick('nova'); if (!STAGE[E.p.kind]) $('fx').hidden = E.screen; $('cuttools').hidden = E.screen; $('tolrow').hidden = live && canCut && !E.noCut; $('cut').hidden = !(live && canCut); $('sizerow').hidden = pick('brush') === 'off'; $('back').disabled = !E.undo.length; $('easel').classList.toggle('brush', !E.screen && pick('brush') !== 'off'); }
+function rows() { $('sayrow').hidden = $('voicerow').hidden = !pick('nova'); voiceRow(); if (!STAGE[E.p.kind]) $('fx').hidden = E.screen; $('cuttools').hidden = E.screen; $('tolrow').hidden = live && canCut && !E.noCut; $('cut').hidden = !(live && canCut); $('sizerow').hidden = pick('brush') === 'off'; $('back').disabled = !E.undo.length; $('easel').classList.toggle('brush', !E.screen && pick('brush') !== 'off'); }
 const solid = c => { const o = bild.copy(c), x = o.getContext('2d', { willReadFrequently: true }), g = x.getImageData(0, 0, o.width, o.height); for (let i = 3; i < g.data.length; i += 4) g.data[i] = 255; x.putImageData(g, 0, 0); return o; };
 function start(c, finished) {
   E.base = solid(c); E.mask = finished && E.screen ? bild.full(c) : bild.maskOf(c); E.done = finished ? c : null; E.undo = []; pick('brush', 'off'); pick('kind', E.screen ? 'screen' : 'object'); $('auto').checked = E.look.auto; for (const k of ['light', 'contrast', 'color']) $(k).value = E.look[k]; $('drop').hidden = true; $('work').hidden = false; rows(); show();
@@ -123,7 +137,7 @@ all('input[name=kind]').forEach(r => r.onchange = async () => { E.screen = pick(
 all('input[name=brush]').forEach(r => r.onchange = () => { rows(); show(); }); $('size').oninput = () => { spot = [.5, .5]; later(show); };
 for (const k of ['light', 'contrast', 'color']) $(k).oninput = () => { E.look[k] = +$(k).value; E.touched = true; later(show); }; $('auto').onchange = () => { E.look.auto = $('auto').checked; E.touched = true; show(); };
 all('input[name=nova]').forEach(r => r.onchange = rows); all('input[name=effect]').forEach(r => r.onchange = () => E.ownFx = true); $('f-light').oninput = () => E.ownLight = true; $('autolight').onclick = () => { E.ownLight = false; if (E.mood) $('f-light').value = E.mood.light; };
-for (const k of F) $('f-' + k).addEventListener('input', () => { count(); $('wrong').textContent = ''; }); for (const b of all('[data-close]')) b.onclick = () => b.closest('dialog').close(); $('edit').onclose = () => { E = null; spot = null; };
+for (const k of F) $('f-' + k).addEventListener('input', () => { count(); $('wrong').textContent = ''; }); for (const b of all('[data-close]')) b.onclick = () => b.closest('dialog').close(); $('edit').onclose = () => { quiet(); E = null; spot = null; };
 $('prompt').onclick = async () => { try { await navigator.clipboard.writeText(PROMPT); $('prompt').textContent = 'Kopiert'; } catch { const t = el('textarea', { value: PROMPT, rows: 8, readOnly: true }); $('prompt').after(t); t.select(); } setTimeout(() => $('prompt').textContent = 'Text für Cameron kopieren', 2500); };
 
 /* fields and picture → a project for the list */
@@ -141,17 +155,22 @@ async function build() {
     }
     p.light = $('f-light').value; p.aura = E.p.aura && p.light === E.p.light ? E.p.aura : bild.tint(p.light); p.effect = E.screen ? 'screen' : pick('effect');
   } else { if (f.alt) p.alt = f.alt; for (const k of ['light', 'aura', 'effect']) if (E.p[k]) p[k] = E.p[k]; }
-  if (nova) p.nova = nova; return { p, blob };
+  if (nova) p.nova = nova; let tone = null;
+  if (nova && spoken()) {
+    if (E.speaking) return stop('Novas Stimme wird gerade noch erzeugt.'); if (E.voice?.text !== spoken()) { $('voice').focus(); return stop(E.voice ? 'Der gesprochene Text hat sich geändert. Erzeuge die Stimme noch einmal.' : 'Novas Stimme fehlt noch. Drück „Stimme erzeugen“ oder leere das Feld.'); }
+    const v = E.voice; p.speech = v.blob || !E.p.speech ? stimme.sentences(v.text) : E.p.speech; if (v.blob) { v.path ||= `assets/voice/${slug(f.title)}-${rand()}.${v.type}`; tone = v.blob; } p.voice = v.path; p.cues = v.cues;
+  }
+  return { p, blob, tone };
 }
 /* same order of fields as before, so an untouched project counts as unchanged */
 const like = (p, old) => { const o = {}; for (const k of Object.keys(old || {})) if (k in p) o[k] = p[k]; return Object.assign(o, p); };
 $('form').onsubmit = async e => {
   e.preventDefault(); const at = E; $('take').disabled = true; try {
-    const r = await build(); if (!r || E !== at) return; const { i, fresh } = E, old = cur.projects[i]; if (r.blob) keep(r.p.image, r.blob); if (fresh) cur.archive.unshift({ ...old, archived: today() }); cur.projects[i] = fresh ? r.p : like(r.p, online.projects.find(o => o.id === r.p.id) || old);
+    const r = await build(); if (!r || E !== at) return; const { i, fresh } = E, old = cur.projects[i]; if (r.blob) keep(r.p.image, r.blob); if (r.tone) keep(r.p.voice, r.tone); if (fresh) cur.archive.unshift({ ...old, archived: today() }); cur.projects[i] = fresh ? r.p : like(r.p, online.projects.find(o => o.id === r.p.id) || old);
     $('edit').close(); save(); news(fresh ? `„${r.p.title}“ ersetzt „${old.title}“ auf Platz ${i + 1}. Schau es dir im Probeflug an, bevor du es veröffentlichst.` : `„${r.p.title}“ ist geändert.`, '', act('Probeflug', () => fly(cur.projects, i)));
   } catch (x) { $('wrong').textContent = x.message; } finally { $('take').disabled = false; }
 };
-$('tryone').onclick = async () => { try { const r = await build(); if (!r) return; if (r.blob) urls.set(r.p.image, URL.createObjectURL(r.blob)); fly(cur.projects.map((p, k) => k === E.i ? r.p : p), E.i); } catch (x) { $('wrong').textContent = x.message; } };
+$('tryone').onclick = async () => { try { const r = await build(); if (!r) return; if (r.blob) urls.set(r.p.image, URL.createObjectURL(r.blob)); if (r.tone) urls.set(r.p.voice, URL.createObjectURL(r.tone)); quiet(); fly(cur.projects.map((p, k) => k === E.i ? r.p : p), E.i); } catch (x) { $('wrong').textContent = x.message; } };
 
 /* ---------- online ---------- */
 function relogin() { live = false; worker.logout(); draw(); $('loginwrong').textContent = 'Bitte melde dich neu an. Deine Änderungen sind noch da.'; if (!$('login').open) $('login').showModal(); }
@@ -164,8 +183,18 @@ $('go').onclick = async () => {
   $('go').disabled = true; news('Wird auf GitHub gespeichert …');
   try {
     const pictures = await Promise.all(used().map(async ([path, blob]) => ({ path, data: await base64(blob) }))), r = await worker.ask('/publish', { method: 'POST', body: J({ projects: cur.projects, archive: cur.archive, pictures, base: online.base, note: lines.join(', ') }) });
-    online = { projects: r.projects, archive: r.archive, base: r.base }; cur = clone({ projects: r.projects, archive: r.archive }); files = new Map(); save(); arrive(J(r.projects));
+    online = { ...online, projects: r.projects, archive: r.archive, base: r.base }; cur = clone({ projects: r.projects, archive: r.archive }); files = new Map(); save(); arrive(J(r.projects));
   } catch (x) { if (x.status === 401) relogin(); news(x.message, 'bad'); draw(); }
+};
+/* the contact window of the website: straight to him, or through the visitor's own mail program */
+function post() {
+  $('post').hidden = !live; if (!live) return; const on = !!online.contact, right = online.contact === worker.url; $('postgo').hidden = !online.mail && !on; $('postgo').textContent = on && right ? 'Wieder ausschalten' : 'Einschalten';
+  $('postp').textContent = on && right && online.mail ? 'Nachrichten von „Start a conversation“ kommen direkt in dein Postfach.' : online.mail ? 'Im Worker ist alles bereit. Schalte es ein, dann kommen Nachrichten von der Webseite direkt in dein Postfach.' : 'Im Moment öffnet sich beim Besucher das eigene Mailprogramm. Direkt in dein Postfach geht es, sobald im Worker EMAIL, MAIL_TO und MAIL_FROM eingerichtet sind (Anleitung, Teil 5).';
+}
+$('postgo').onclick = async () => {
+  const on = !(online.contact === worker.url); $('postgo').disabled = true;
+  try { const r = await worker.ask('/publish', { method: 'POST', body: J({ projects: online.projects, archive: online.archive, base: online.base, contact: on, note: on ? 'Kontaktfenster eingeschaltet' : 'Kontaktfenster ausgeschaltet' }) }); const same = !dirty(); online = { ...online, projects: r.projects, archive: r.archive, base: r.base, contact: on ? worker.url : '' }; if (same) cur = clone({ projects: r.projects, archive: r.archive }); save(); news(on ? 'Eingeschaltet. In ein bis zwei Minuten kommen Nachrichten direkt bei dir an. Schick dir am besten selbst eine zum Testen.' : 'Ausgeschaltet. In ein bis zwei Minuten öffnet sich beim Besucher wieder das Mailprogramm.', 'good'); }
+  catch (x) { if (x.status === 401) relogin(); news(x.message, 'bad'); } finally { $('postgo').disabled = false; }
 };
 /* GitHub needs a moment to build the page; look until the new list is really there */
 async function arrive(want) {
@@ -174,7 +203,7 @@ async function arrive(want) {
   news('Gespeichert ist es, aber die Webseite zeigt noch den alten Stand. Schau auf GitHub unter „Actions“, ob dort etwas hängt.', 'bad');
 }
 async function load() {
-  live = false; if (worker.url && worker.token) try { const s = await worker.ask('/state'); online = { projects: s.projects, archive: s.archive, base: s.base }; canCut = s.cutout; live = true; } catch (x) { if (x.status === 401) worker.logout(); else throw x; }
+  live = false; if (worker.url && worker.token) try { const s = await worker.ask('/state'); online = { projects: s.projects, archive: s.archive, base: s.base, mail: s.mail, contact: s.contact }; canCut = s.cutout; live = true; } catch (x) { if (x.status === 401) worker.logout(); else throw x; }
   if (!live) { const get = async (f, or) => { const r = await fetch(`../data/${f}.json`, { cache: 'no-store' }); if (!r.ok) { if (or) return or; throw Error('Die Projektliste der Webseite fehlt (data/projects.json).'); } return r.json(); }; online = { projects: await get('projects'), archive: await get('archive', []), base: '' }; }
   const d = await draft.get(); cur = clone({ projects: online.projects, archive: online.archive }); news(live && !canCut ? 'Verbunden. Das automatische Freistellen geht noch nicht, im Worker fehlt das Binding IMAGES.' : '');
   if (d?.cur?.projects?.length === 6 && J(d.cur) !== J(cur)) { cur = d.cur; files = new Map(); for (const [path, blob] of d.files || []) keep(path, blob); const other = live && d.base && d.base !== online.base; news(other ? 'Dein Entwurf ist noch da, aber online hat sich seitdem etwas geändert. Wenn du ihn veröffentlichst, ersetzt er den Online-Stand.' : `Dein Entwurf vom ${new Date(d.at).toLocaleString('de', { dateStyle: 'short', timeStyle: 'short' })} ist noch da.`, other ? 'bad' : '', act('Entwurf verwerfen', () => { cur = clone({ projects: online.projects, archive: online.archive }); files = new Map(); save(); news(''); })); }
